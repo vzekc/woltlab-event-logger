@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<data xmlns="http://www.woltlab.com" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xsi:schemaLocation="http://www.woltlab.com http://www.woltlab.com/XSD/5.4/eventListener.xsd">
+    <import>
+        <!-- Catch-all for any database object action (create, update, delete, like, etc.) -->
+        <eventlistener name="debugLogActions">
+            <eventclassname>wcf\data\AbstractDatabaseObjectAction</eventclassname>
+            <eventname>finalizeAction</eventname>
+            <listenerclassname>wcf\system\event\listener\DebugEventLoggerListener</listenerclassname>
+            <inherit>1</inherit>
+        </eventlistener>
+
+        <!-- Login -->
+        <eventlistener name="debugLogLogin">
+            <eventclassname>wcf\form\LoginForm</eventclassname>
+            <eventname>saved</eventname>
+            <listenerclassname>wcf\system\event\listener\DebugEventLoggerListener</listenerclassname>
+        </eventlistener>
+
+        <!-- Logout -->
+        <eventlistener name="debugLogLogout">
+            <eventclassname>wcf\form\LogoutForm</eventclassname>
+            <eventname>saved</eventname>
+            <listenerclassname>wcf\system\event\listener\DebugEventLoggerListener</listenerclassname>
+        </eventlistener>
+
+        <!-- Registration -->
+        <eventlistener name="debugLogRegister">
+            <eventclassname>wcf\form\RegisterForm</eventclassname>
+            <eventname>saved</eventname>
+            <listenerclassname>wcf\system\event\listener\DebugEventLoggerListener</listenerclassname>
+        </eventlistener>
+
+        <!-- Session init / page visits -->
+        <eventlistener name="debugLogSession">
+            <eventclassname>wcf\system\session\SessionHandler</eventclassname>
+            <eventname>afterInit</eventname>
+            <listenerclassname>wcf\system\event\listener\DebugEventLoggerListener</listenerclassname>
+        </eventlistener>
+
+        <!-- All form submissions (profile edit, settings, search, etc.) -->
+        <eventlistener name="debugLogForms">
+            <eventclassname>wcf\form\AbstractForm</eventclassname>
+            <eventname>saved</eventname>
+            <listenerclassname>wcf\system\event\listener\DebugEventLoggerListener</listenerclassname>
+            <inherit>1</inherit>
+        </eventlistener>
+    </import>
+</data>
