@@ -1,0 +1,20 @@
+{
+  "name": "woltlab-compressor",
+  "version": "0.1.0",
+  "description": "Compress WoltLab debug event log into high-level JSON events",
+  "type": "module",
+  "bin": {
+    "woltlab-compressor": "./dist/index.js"
+  },
+  "scripts": {
+    "build": "tsc",
+    "start": "node dist/index.js"
+  },
+  "dependencies": {
+    "nats": "^2.29.3"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "typescript": "^5.7.0"
+  }
+}

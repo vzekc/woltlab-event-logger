@@ -106,9 +106,11 @@ class DebugEventLoggerListener implements IParameterizedEventListener {
 
                     $board = new Board($thread->boardID);
                     if ($board->boardID) {
+                        // $board->title is a language phrase key (e.g. "wbb.board.board21");
+                        // getTitle() resolves it via WCF::getLanguage().
                         $entry['board'] = [
                             'id'    => $board->boardID,
-                            'title' => $board->title,
+                            'title' => $board->getTitle(),
                         ];
                     }
                 }
