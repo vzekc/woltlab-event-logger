@@ -6,8 +6,19 @@
 # Path to the raw event log produced by the WoltLab plugin.
 LOG_FILE=/var/www/forum/html/log/events.log
 
-# NATS server to publish to.
-NATS_URL=nats://nats.example.internal:4222
+# NATS server to publish to. Credentials are embedded in the URL:
+#
+#     nats://host:port                 (no auth)
+#     nats://user:password@host:port   (userpass auth)
+#     tls://user:password@host:port    (userpass auth over TLS)
+#
+# Passwords containing `@`, `:`, or other URL-reserved characters must be
+# percent-encoded (e.g. `@` -> `%40`).
+#
+# If your URL contains a password, tighten permissions on this file:
+#   sudo chmod 0640 /etc/woltlab-compressor.conf
+#   sudo chgrp www-data /etc/woltlab-compressor.conf
+NATS_URL=tls://user:password@nats.example.internal:4222
 
 # Prefix prepended to every subject (e.g. "woltlab" -> "woltlab.user.active").
 # Leave as an empty value for no prefix.

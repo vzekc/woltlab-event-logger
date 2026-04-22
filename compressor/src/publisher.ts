@@ -27,11 +27,39 @@ export class NatsPublisher implements Publisher {
   }
 }
 
+/**
+ * Pull `user[:pass]@` out of a `nats://` / `tls://` URL and return the
+ * sanitized server URL alongside the credentials. Passwords containing
+ * `@` or `:` must be percent-encoded.
+ */
+export function splitNatsCredentials(url: string): {
+  server: string;
+  user?: string;
+  pass?: string;
+} {
+  const m = url.match(/^(nats|tls):\/\/(?:([^@]*)@)?(.+)$/);
+  if (!m) return { server: url };
+  const [, scheme, userinfo, host] = m as [string, string, string | undefined, string];
+  const server = `${scheme}://${host}`;
+  if (!userinfo) return { server };
+  const ci = userinfo.indexOf(':');
+  if (ci < 0) return { server, user: decodeURIComponent(userinfo) };
+  return {
+    server,
+    user: decodeURIComponent(userinfo.slice(0, ci)),
+    pass: decodeURIComponent(userinfo.slice(ci + 1)),
+  };
+}
+
 export async function createPublisher(target: string): Promise<Publisher> {
   if (target === 'stdout' || target === '-') return new StdoutPublisher();
   if (target.startsWith('nats://') || target.startsWith('tls://')) {
     const nats = await import('nats');
-    const nc = await nats.connect({ servers: target });
+    const { server, user, pass } = splitNatsCredentials(target);
+    const opts: Parameters<typeof nats.connect>[0] = { servers: server };
+    if (user !== undefined) opts.user = user;
+    if (pass !== undefined) opts.pass = pass;
+    const nc = await nats.connect(opts);
     return new NatsPublisher(nc);
   }
   throw new Error(`unknown output target: ${target}`);

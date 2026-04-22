@@ -62,6 +62,23 @@ Check it:
     systemctl status woltlab-compressor.service
     journalctl -u woltlab-compressor.service -f
 
+### NATS authentication
+
+Embed user/password in the NATS URL:
+
+    NATS_URL=tls://forum:hunter2@nats.example.internal:4222
+
+Characters that are reserved in URLs (`@`, `:`, `/`, `#`, `?`) must be
+percent-encoded in the password (e.g. `@` → `%40`). The compressor
+strips the userinfo from the URL before handing it to the nats client
+so the password isn't re-serialized into error messages.
+
+If the URL contains a password, tighten permissions on the config so
+only root and the service user can read it:
+
+    sudo chmod 0640 /etc/woltlab-compressor.conf
+    sudo chgrp www-data /etc/woltlab-compressor.conf
+
 The shipped unit runs as `www-data` (same user as the web server, so it
 can read `events.log`) with conservative hardening
 (`ProtectSystem=strict`, `NoNewPrivileges`, private `/tmp`, …). Adjust
