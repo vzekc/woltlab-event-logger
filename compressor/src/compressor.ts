@@ -162,7 +162,13 @@ export class Compressor {
       this.handleThreadCreate(e);
       return;
     }
-    if (cls === 'wcf\\data\\like\\LikeAction' && e.action === 'react') {
+    // Post reactions surface as ReactionAction.react (modern WoltLab) or
+    // LikeAction.react (older). For both, data.objectType identifies what
+    // was reacted to; only com.woltlab.wbb.likeablePost is a forum post.
+    if (
+      (cls === 'wcf\\data\\reaction\\ReactionAction' || cls === 'wcf\\data\\like\\LikeAction') &&
+      e.action === 'react'
+    ) {
       this.handleLike(e);
       return;
     }
@@ -231,7 +237,19 @@ export class Compressor {
   }
 
   private handleLike(e: LogEntry): void {
-    const postID = e.objectID;
+    // Post id and target object-type can live either at the top level (older
+    // LikeAction) or nested inside `data` (ReactionAction). Pick whichever is set.
+    const data = e.data ?? {};
+    const postID =
+      e.objectID ?? (typeof data.objectID === 'number' ? (data.objectID as number) : undefined);
+    const targetType =
+      typeof e.objectType === 'string' && e.objectType.startsWith('com.woltlab.')
+        ? e.objectType
+        : typeof data.objectType === 'string'
+          ? (data.objectType as string)
+          : undefined;
+    if (targetType !== 'com.woltlab.wbb.likeablePost') return;
+
     const ctx = postID !== undefined ? this.postContext.get(postID) : undefined;
     this.publish({
       type: 'forum.post.liked',
