@@ -29,38 +29,44 @@ Example:
 
 ## Running under systemd
 
-A unit file and an example config are in `systemd/`. The unit reads all
-runtime configuration from an `EnvironmentFile`, so you can change the
-NATS URL without touching the unit.
+A unit file, an example config, and an idempotent installer live under
+`systemd/` and `install.sh`. The unit reads all runtime configuration
+from an `EnvironmentFile`, so you can change the NATS URL without
+touching the unit.
 
-Install (run as root):
+Install or upgrade:
 
-    # 1. Put the built tree where the unit expects it.
-    sudo mkdir -p /opt/woltlab-compressor
-    sudo cp -r package.json package-lock.json dist node_modules \
-        /opt/woltlab-compressor/
-    sudo chown -R root:root /opt/woltlab-compressor
+    npm install
+    npm run build
+    sudo ./install.sh
 
-    # 2. Drop the config in place and edit NATS_URL / LOG_FILE.
-    sudo cp systemd/woltlab-compressor.conf.example \
-        /etc/woltlab-compressor.conf
-    sudoedit /etc/woltlab-compressor.conf
+The script is safe to re-run:
 
-    # 3. Install and enable the unit.
-    sudo cp systemd/woltlab-compressor.service \
-        /etc/systemd/system/
-    sudo systemctl daemon-reload
-    sudo systemctl enable --now woltlab-compressor.service
+- Code under `/opt/woltlab-compressor` is refreshed from `dist/` and
+  `node_modules/`, with stale files removed.
+- The systemd unit at `/etc/systemd/system/woltlab-compressor.service`
+  is replaced.
+- `/etc/woltlab-compressor.conf` is **only** written on the first run
+  (copied from the example); on subsequent runs your edits are kept.
+- On a fresh install the service is enabled but left stopped with a
+  note to edit the config. On an upgrade the service is restarted.
+
+Override paths via env vars if you need to:
+
+    sudo INSTALL_DIR=/srv/compressor \
+         CONFIG_FILE=/etc/compressor.conf \
+         ./install.sh
 
 Check it:
 
     systemctl status woltlab-compressor.service
     journalctl -u woltlab-compressor.service -f
 
-The shipped unit runs as `www-data` (the same user as the web server, so
-it can read `events.log`) with conservative hardening
+The shipped unit runs as `www-data` (same user as the web server, so it
+can read `events.log`) with conservative hardening
 (`ProtectSystem=strict`, `NoNewPrivileges`, private `/tmp`, …). Adjust
-`User=` / `Group=` if your forum runs under a different account.
+`User=` / `Group=` in the unit if your forum runs under a different
+account.
 
 ## Output events
 
