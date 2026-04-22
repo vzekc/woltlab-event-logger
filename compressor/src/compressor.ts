@@ -250,14 +250,16 @@ export class Compressor {
           : undefined;
     if (targetType !== 'com.woltlab.wbb.likeablePost') return;
 
+    // Prefer the context the PHP listener enriched onto the log line; fall back
+    // to our post cache for logs produced by older listener versions.
     const ctx = postID !== undefined ? this.postContext.get(postID) : undefined;
     this.publish({
       type: 'forum.post.liked',
       time: e.time,
       user: e.user,
-      post: { id: postID },
-      thread: ctx?.thread,
-      board: ctx?.board,
+      post: { id: postID, subject: e.post?.subject },
+      thread: e.thread ?? ctx?.thread,
+      board: e.board ?? ctx?.board,
       author: ctx?.user,
       reactionTypeID: e.reactionTypeID,
     });

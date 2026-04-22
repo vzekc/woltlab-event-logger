@@ -71,6 +71,7 @@ class DebugEventLoggerListener implements IParameterizedEventListener {
                         $entry[$key] = $params[$key];
                     }
                 }
+                $entry = self::enrichReactionEvent($entry, $params);
             }
         }
 
@@ -97,38 +98,84 @@ class DebugEventLoggerListener implements IParameterizedEventListener {
             }
 
             if ($threadID) {
-                $thread = new Thread($threadID);
-                if ($thread->threadID) {
-                    $entry['thread'] = [
-                        'id'    => $thread->threadID,
-                        'title' => $thread->topic,
-                    ];
-
-                    // Walk the board hierarchy from leaf to root, then reverse so the
-                    // resulting array goes root -> leaf. Each $board->title is a
-                    // language phrase key; getTitle() resolves it.
-                    $boardPath = [];
-                    $current = new Board($thread->boardID);
-                    $seen = [];
-                    while ($current && $current->boardID && !isset($seen[$current->boardID])) {
-                        $seen[$current->boardID] = true;
-                        $boardPath[] = [
-                            'id'    => $current->boardID,
-                            'title' => $current->getTitle(),
-                        ];
-                        if (!$current->parentID) break;
-                        $current = new Board($current->parentID);
-                    }
-                    if (!empty($boardPath)) {
-                        $entry['board'] = array_reverse($boardPath);
-                    }
-                }
+                $entry = self::enrichThreadContext($entry, $threadID);
             }
         } catch (\Exception $e) {
             // Don't let enrichment failures break event logging
         }
 
         return $entry;
+    }
+
+    private static function enrichReactionEvent(array $entry, array $params) {
+        // Only enrich forum post reactions; other reactables (comments, gallery
+        // images, …) aren't useful context in this pipeline.
+        $data = isset($params['data']) && is_array($params['data']) ? $params['data'] : [];
+        $objectType = isset($data['objectType']) ? $data['objectType']
+            : (isset($params['objectType']) ? $params['objectType'] : null);
+        if ($objectType !== 'com.woltlab.wbb.likeablePost') {
+            return $entry;
+        }
+        $postID = isset($data['objectID']) ? $data['objectID']
+            : (isset($params['objectID']) ? $params['objectID'] : null);
+        if (!$postID) {
+            return $entry;
+        }
+        try {
+            $post = new Post($postID);
+            if (!$post->postID) {
+                return $entry;
+            }
+            $entry['post'] = [
+                'id'      => $post->postID,
+                'subject' => $post->subject ?: null,
+            ];
+            $entry = self::enrichThreadContext($entry, $post->threadID);
+        } catch (\Exception $e) {
+            // Don't let enrichment failures break event logging
+        }
+        return $entry;
+    }
+
+    /**
+     * Populate $entry['thread'] and $entry['board'] (root-to-leaf array) for
+     * the given thread id.
+     */
+    private static function enrichThreadContext(array $entry, $threadID) {
+        $thread = new Thread($threadID);
+        if (!$thread->threadID) {
+            return $entry;
+        }
+        $entry['thread'] = [
+            'id'    => $thread->threadID,
+            'title' => $thread->topic,
+        ];
+        $boardPath = self::buildBoardPath($thread->boardID);
+        if (!empty($boardPath)) {
+            $entry['board'] = $boardPath;
+        }
+        return $entry;
+    }
+
+    /**
+     * Walk the board hierarchy from the given leaf id up to the root. Returns
+     * a root-to-leaf array of {id, title}; titles are resolved via
+     * Board::getTitle() since $board->title is a language phrase key.
+     */
+    private static function buildBoardPath($boardID) {
+        $path = [];
+        $seen = [];
+        $current = new Board($boardID);
+        while ($current && $current->boardID && !isset($seen[$current->boardID])) {
+            $seen[$current->boardID] = true;
+            $path[] = [
+                'id'    => $current->boardID,
+                'title' => $current->getTitle(),
+            ];
+            if (!$current->parentID) break;
+            $current = new Board($current->parentID);
+        }
+        return array_reverse($path);
     }
 
     private static function isIgnoredClass($className) {
