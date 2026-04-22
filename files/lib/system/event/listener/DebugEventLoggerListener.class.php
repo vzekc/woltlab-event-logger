@@ -20,6 +20,7 @@ class DebugEventLoggerListener implements IParameterizedEventListener {
     /** Class name fragments that indicate conversation-related events. */
     private static $ignoredClassFragments = [
         'conversation',
+        'email',
     ];
 
     public function execute($eventObj, $className, $eventName, array &$parameters) {

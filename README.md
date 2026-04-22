@@ -47,6 +47,31 @@ Example output:
     {"time":"2026-04-22T14:30:15+00:00","class":"wbb\\data\\post\\PostAction","event":"finalizeAction","action":"create","objectIDs":[]}
     {"time":"2026-04-22T14:30:22+00:00","class":"wcf\\data\\like\\LikeAction","event":"finalizeAction","action":"like","objectIDs":[42]}
 
+## Log rotation
+
+The shipped `woltlab-events.logrotate` config rotates `events.log` daily
+into files named `events-YYYY-MM-DD.log` and keeps the last 5 days.
+
+Install it:
+
+    sudo cp woltlab-events.logrotate /etc/logrotate.d/woltlab-events
+
+Verify and force a test run:
+
+    sudo logrotate -d /etc/logrotate.d/woltlab-events    # dry run
+    sudo logrotate -f /etc/logrotate.d/woltlab-events    # force once to test
+
+The `create 0644 www-data www-data` line assumes the web server runs as
+`www-data`. If your setup differs, edit the config to match. Check with:
+
+    ps aux | grep -E 'apache|nginx|php-fpm'
+
+Note: logrotate is driven by `/etc/cron.daily`, typically around 06:00. The
+rotation date in the filename is the time of rotation, not the time of the
+content. For midnight-aligned rotation, add an explicit cron entry:
+
+    0 0 * * *  root  /usr/sbin/logrotate /etc/logrotate.d/woltlab-events
+
 ## Uninstalling
 
 ACP > Packages > find "Debug Event Logger" > Uninstall.

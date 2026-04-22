@@ -1,0 +1,10 @@
+/var/www/forum/html/log/events.log {
+    daily
+    rotate 5
+    extension .log
+    dateext
+    dateformat -%Y-%m-%d
+    missingok
+    notifempty
+    create 0644 www-data www-data
+}
