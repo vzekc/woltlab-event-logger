@@ -10,7 +10,8 @@ export interface LogEntry {
   newObjectID?: number;
   post?: { subject?: string };
   thread?: { id: number; title: string };
-  board?: { id: number; title: string };
+  /** Ancestor-to-leaf board path. Empty/absent if the post isn't in a board. */
+  board?: Array<{ id: number; title: string }>;
   objectID?: number;
   reactionTypeID?: number;
 }
@@ -60,7 +61,7 @@ interface PendingPost {
 
 interface PostContext {
   thread?: { id: number; title: string };
-  board?: { id: number; title: string };
+  board?: Array<{ id: number; title: string }>;
   user?: UserRef;
 }
 

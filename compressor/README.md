@@ -41,10 +41,12 @@ subject. Current types:
 | `forum.post.liked`     | reaction on a post                                       |
 | `user.registered`      | new user account created                                 |
 
-Posts and replies include resolved `thread` and `board` context. Likes
-include the target post's context if the compressor has observed the
-post's creation (from a short LRU cache); otherwise only the post id is
-present.
+Posts and replies include resolved `thread` context and a `board` array
+listing the full board path from root to leaf, e.g.
+`[{id: 10, title: "Hardware"}, {id: 30, title: "Vintage"},
+{id: 66, title: "Sonstige"}]`. Likes include the target post's context
+if the compressor has observed the post's creation (from a short LRU
+cache); otherwise only the post id is present.
 
 ## Log rotation
 

@@ -104,14 +104,23 @@ class DebugEventLoggerListener implements IParameterizedEventListener {
                         'title' => $thread->topic,
                     ];
 
-                    $board = new Board($thread->boardID);
-                    if ($board->boardID) {
-                        // $board->title is a language phrase key (e.g. "wbb.board.board21");
-                        // getTitle() resolves it via WCF::getLanguage().
-                        $entry['board'] = [
-                            'id'    => $board->boardID,
-                            'title' => $board->getTitle(),
+                    // Walk the board hierarchy from leaf to root, then reverse so the
+                    // resulting array goes root -> leaf. Each $board->title is a
+                    // language phrase key; getTitle() resolves it.
+                    $boardPath = [];
+                    $current = new Board($thread->boardID);
+                    $seen = [];
+                    while ($current && $current->boardID && !isset($seen[$current->boardID])) {
+                        $seen[$current->boardID] = true;
+                        $boardPath[] = [
+                            'id'    => $current->boardID,
+                            'title' => $current->getTitle(),
                         ];
+                        if (!$current->parentID) break;
+                        $current = new Board($current->parentID);
+                    }
+                    if (!empty($boardPath)) {
+                        $entry['board'] = array_reverse($boardPath);
                     }
                 }
             }
