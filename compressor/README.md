@@ -27,6 +27,41 @@ Example:
         --output nats://nats.internal:4222 \
         --subject-prefix woltlab
 
+## Running under systemd
+
+A unit file and an example config are in `systemd/`. The unit reads all
+runtime configuration from an `EnvironmentFile`, so you can change the
+NATS URL without touching the unit.
+
+Install (run as root):
+
+    # 1. Put the built tree where the unit expects it.
+    sudo mkdir -p /opt/woltlab-compressor
+    sudo cp -r package.json package-lock.json dist node_modules \
+        /opt/woltlab-compressor/
+    sudo chown -R root:root /opt/woltlab-compressor
+
+    # 2. Drop the config in place and edit NATS_URL / LOG_FILE.
+    sudo cp systemd/woltlab-compressor.conf.example \
+        /etc/woltlab-compressor.conf
+    sudoedit /etc/woltlab-compressor.conf
+
+    # 3. Install and enable the unit.
+    sudo cp systemd/woltlab-compressor.service \
+        /etc/systemd/system/
+    sudo systemctl daemon-reload
+    sudo systemctl enable --now woltlab-compressor.service
+
+Check it:
+
+    systemctl status woltlab-compressor.service
+    journalctl -u woltlab-compressor.service -f
+
+The shipped unit runs as `www-data` (the same user as the web server, so
+it can read `events.log`) with conservative hardening
+(`ProtectSystem=strict`, `NoNewPrivileges`, private `/tmp`, …). Adjust
+`User=` / `Group=` if your forum runs under a different account.
+
 ## Output events
 
 Each output line is a JSON object with a `type` field suitable as a NATS

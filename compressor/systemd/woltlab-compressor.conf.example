@@ -1,0 +1,14 @@
+# Configuration for woltlab-compressor.service.
+# Copy to /etc/woltlab-compressor.conf and edit.
+#
+# Format: systemd EnvironmentFile (KEY=VALUE, no export, no shell expansion).
+
+# Path to the raw event log produced by the WoltLab plugin.
+LOG_FILE=/var/www/forum/html/log/events.log
+
+# NATS server to publish to.
+NATS_URL=nats://nats.example.internal:4222
+
+# Prefix prepended to every subject (e.g. "woltlab" -> "woltlab.user.active").
+# Leave as an empty value for no prefix.
+SUBJECT_PREFIX=woltlab
